@@ -164,30 +164,26 @@ export class DatabaseStorage implements IStorage {
         console.log(`🔧 Admin mode: Including completed assignments (${assignmentList.length} total after type filtering)`);
       }
       
-      // THIRD: Apply date filtering for daily scheduling
+      // THIRD: Apply unified date filtering for daily scheduling
       if (date) {
-        let pastLimit: Date, futureLimit: Date;
+        // Import the new planning window utility
+        const { computePlanningWindow, formatDateRange } = await import('../shared/dateUtils.js');
         
-        // Check if this is a date range (comma-separated) or single date
-        if (date.includes(',')) {
-          // Parse date range: "startDate,endDate"
-          const [startDate, endDate] = date.split(',');
-          pastLimit = new Date(startDate);
-          futureLimit = new Date(endDate);
-          // Set futureLimit to end of day (23:59:59) to include assignments due anytime on endDate
-          futureLimit.setHours(23, 59, 59, 999);
-        } else {
-          // Single date - use intelligent window sizing for daily scheduling
-          const requestDate = new Date(date);
-          futureLimit = new Date(requestDate);
-          futureLimit.setDate(requestDate.getDate() + 21); // Extended to 3 weeks ahead to ensure sufficient work
-          
-          // Allow overdue assignments up to 30 days back (for catch-up work)
-          pastLimit = new Date(requestDate);
-          pastLimit.setDate(requestDate.getDate() - 30);
-        } 
+        // Determine if this is a date range (comma-separated) or single date
+        const planningWindow = date.includes(',')
+          ? (() => {
+              const [startDate, endDate] = date.split(',');
+              return computePlanningWindow({
+                range: { start: startDate, end: endDate },
+                strictMode: false // Default: include overdue lookback for student planning
+              });
+            })()
+          : computePlanningWindow({
+              anchor: date,
+              strictMode: false // Default: include overdue lookback for student planning
+            });
         
-        console.log(`🗓️ Date filtering: ${pastLimit.toISOString().split('T')[0]} to ${futureLimit.toISOString().split('T')[0]} (including overdue assignments)`);
+        console.log(`🗓️ Date filtering: ${formatDateRange(planningWindow)}`);
         
         const beforeDateFilter = assignmentList.length;
         assignmentList = assignmentList.filter((assignment: any) => {
@@ -199,10 +195,10 @@ export class DatabaseStorage implements IStorage {
           
           const dueDate = new Date(assignment.dueDate);
           // Include assignments due within our window (past or future)
-          const isInRange = dueDate >= pastLimit && dueDate <= futureLimit;
+          const isInRange = dueDate >= planningWindow.pastLimit && dueDate <= planningWindow.futureLimit;
           
           if (isInRange) {
-            // For date ranges, check if overdue against current date
+            // Check if overdue against current date
             const now = new Date();
             const isOverdue = dueDate < now;
             console.log(`✅ Including assignment due ${dueDate.toISOString().split('T')[0]}${isOverdue ? ' (overdue)' : ''}: ${assignment.title}`);
