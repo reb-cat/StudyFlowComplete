@@ -26,7 +26,7 @@ import { assignmentCache, scheduleCache } from './lib/cache';
 
 export interface IStorage {
   // Assignment operations
-  getAssignments(userId: string, date?: string, includeCompleted?: boolean): Promise<Assignment[]>;
+  getAssignments(userId: string, date?: string, includeCompleted?: boolean, strictMode?: boolean): Promise<Assignment[]>;
   getAllAssignments(): Promise<Assignment[]>; // For print queue - gets all assignments across all users
   getAssignment(id: string): Promise<Assignment | undefined>;
   createAssignment(assignment: InsertAssignment & { userId: string }): Promise<Assignment>;
@@ -114,7 +114,7 @@ export interface IStorage {
 // Database storage implementation using local Replit database
 export class DatabaseStorage implements IStorage {
 
-  async getAssignments(userId: string, date?: string, includeCompleted?: boolean): Promise<Assignment[]> {
+  async getAssignments(userId: string, date?: string, includeCompleted?: boolean, strictMode?: boolean): Promise<Assignment[]> {
     try {
       let result = await db.select().from(assignments).where(eq(assignments.userId, userId));
       let assignmentList = result || [];
@@ -175,12 +175,12 @@ export class DatabaseStorage implements IStorage {
               const [startDate, endDate] = date.split(',');
               return computePlanningWindow({
                 range: { start: startDate, end: endDate },
-                strictMode: false // Default: include overdue lookback for student planning
+                strictMode: strictMode || false // Use provided strictMode, default to false for student planning
               });
             })()
           : computePlanningWindow({
               anchor: date,
-              strictMode: false // Default: include overdue lookback for student planning
+              strictMode: strictMode || false // Use provided strictMode, default to false for student planning
             });
         
         console.log(`🗓️ Date filtering: ${formatDateRange(planningWindow)}`);
@@ -2719,7 +2719,7 @@ export class MemStorage implements IStorage {
   }
 
   // Assignment methods
-  async getAssignments(userId: string, date?: string): Promise<Assignment[]> {
+  async getAssignments(userId: string, date?: string, includeCompleted?: boolean, strictMode?: boolean): Promise<Assignment[]> {
     const allAssignments = Array.from(this.assignments.values())
       .filter(a => a.userId === userId);
     

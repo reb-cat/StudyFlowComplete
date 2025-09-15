@@ -450,7 +450,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/assignments - Get assignments for a user/date
   app.get('/api/assignments', requireAuth, async (req, res) => {
     try {
-      const { date, startDate, endDate, studentName, includeCompleted, unscheduled } = req.query;
+      const { date, startDate, endDate, studentName, includeCompleted, includeOverdue, unscheduled } = req.query;
       
       // Use student-specific user ID mapping  
       let userId = "unknown-user"; // fallback (was demo-user-1 - removed to prevent mock data contamination)
@@ -470,6 +470,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Admin mode can include completed assignments
       const includeCompletedBool = includeCompleted === 'true';
       
+      // Parse includeOverdue parameter - default to true for student planning
+      const includeOverdueBool = includeOverdue !== 'false'; // Default to true unless explicitly set to false
+      
       // Use date range if provided, otherwise fall back to single date
       let filterDate = date as string;
       if (startDate && endDate) {
@@ -477,7 +480,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         filterDate = `${startDate},${endDate}`;
       }
       
-      const assignments = await storage.getAssignments(userId, filterDate, includeCompletedBool);
+      const assignments = await storage.getAssignments(userId, filterDate, includeCompletedBool, !includeOverdueBool);
       
       if (assignments.length === 0) {
       }
