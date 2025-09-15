@@ -412,23 +412,23 @@ export default function StudentDashboard() {
     const usedSubjects = new Set<string>();
     const scheduledAssignments: any[] = [];
     
-    // Sort assignments by priority: overdue first, then by due date
-    availableAssignments.sort((a, b) => {
-      const aOverdue = a.dueDate && new Date(a.dueDate) < new Date();
-      const bOverdue = b.dueDate && new Date(b.dueDate) < new Date();
-      
-      // Overdue assignments come first
-      if (aOverdue && !bOverdue) return -1;
-      if (!aOverdue && bOverdue) return 1;
-      
-      // Then sort by due date
-      if (a.dueDate && b.dueDate) {
-        return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-      }
-      if (a.dueDate && !b.dueDate) return -1;
-      if (!a.dueDate && b.dueDate) return 1;
-      return 0;
-    });
+    // // Sort assignments by priority: overdue first, then by due date
+    // availableAssignments.sort((a, b) => {
+    //   const aOverdue = a.dueDate && new Date(a.dueDate) < new Date();
+    //   const bOverdue = b.dueDate && new Date(b.dueDate) < new Date();
+    //   
+    //   // Overdue assignments come first
+    //   if (aOverdue && !bOverdue) return -1;
+    //   if (!aOverdue && bOverdue) return 1;
+    //   
+    //   // Then sort by due date
+    //   if (a.dueDate && b.dueDate) {
+    //     return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    //   }
+    //   if (a.dueDate && !b.dueDate) return -1;
+    //   if (!a.dueDate && b.dueDate) return 1;
+    //   return 0;
+    // });
     
     return assignmentBlocks.map((block, index) => {
       let selectedAssignment = null;

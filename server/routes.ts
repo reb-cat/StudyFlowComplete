@@ -1953,39 +1953,7 @@ Partially completed - continued in: ${continuedTitle}`.trim(),
               if (currentPriority === 'B') return a.priority === 'C';
               return false; // Don't bump if continuation is C priority
             })
-            .sort((a, b) => {
-              // CRITICAL: Sort forensics textbook assignments by module.reading sequence FIRST
-              const isAForensicsTextbook = a.courseName === 'Apologia Forensics Textbook';
-              const isBForensicsTextbook = b.courseName === 'Apologia Forensics Textbook';
-              
-              if (isAForensicsTextbook && isBForensicsTextbook) {
-                // Both are forensics textbook - sort by module.reading sequence
-                if (a.moduleNumber !== b.moduleNumber) {
-                  return (a.moduleNumber || 999) - (b.moduleNumber || 999);
-                }
-                // Same module - sort by reading number
-                if (a.readingNumber !== b.readingNumber) {
-                  return (a.readingNumber || 999) - (b.readingNumber || 999);
-                }
-              }
-              
-              // If only one is forensics textbook, prioritize it for proper sequencing
-              if (isAForensicsTextbook && !isBForensicsTextbook) return -1;
-              if (!isAForensicsTextbook && isBForensicsTextbook) return 1;
-              
-              // Original sorting logic for non-textbook assignments
-              // Sort by priority (C first, then B) and then by due date (furthest first)
-              if (a.priority !== b.priority) {
-                if (a.priority === 'C') return -1;
-                if (b.priority === 'C') return 1;
-                return 0;
-              }
-              // Same priority, sort by due date (furthest first)
-              if (!a.dueDate && !b.dueDate) return 0;
-              if (!a.dueDate) return 1; // No due date goes last
-              if (!b.dueDate) return -1;
-              return new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime();
-            });
+            .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
           
           // Bump one assignment to tomorrow if needed
           if (toBump.length > 0) {
