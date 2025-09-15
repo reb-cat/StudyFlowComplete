@@ -509,12 +509,12 @@ export default function AssignmentsPage() {
         }
       }
       if (dateFilter === 'upcoming') {
-        // Only next 3 days maximum (not weeks!)
-        const threeDaysFromNow = new Date(today);
-        threeDaysFromNow.setDate(today.getDate() + 3);
-        threeDaysFromNow.setHours(23, 59, 59, 999);
+        // Next 10 days to catch all upcoming work
+        const tenDaysFromNow = new Date(today);
+        tenDaysFromNow.setDate(today.getDate() + 10);
+        tenDaysFromNow.setHours(23, 59, 59, 999);
         
-        if (!dueDate || dueDate <= today || dueDate > threeDaysFromNow) {
+        if (!dueDate || dueDate <= today || dueDate > tenDaysFromNow) {
           return false;
         }
       }
