@@ -1022,7 +1022,51 @@ export class DatabaseStorage implements IStorage {
         if (a.dueDate && !b.dueDate) return -1;
         if (!a.dueDate && b.dueDate) return 1;
         
-        // Priority 4: FORENSICS MODULE SEQUENCE - Use module.reading numbers for proper educational ordering
+        // Priority 4: FORENSICS DEPENDENCY ORDER - Enforce reading → lab → quiz/test sequence
+        // This ensures prerequisite readings are always scheduled before dependent activities
+        const getAssignmentTypePriority = (assignment: any): number => {
+          const title = (assignment.title || '').toLowerCase();
+          const isFromCSV = assignment.creationSource === 'csv_upload';
+          const isForensics = assignment.subject === 'Forensics' || assignment.course_name?.includes('Forensics') || title.includes('forensics');
+          
+          // Priority 1: Forensics readings from CSV (prerequisite materials)
+          if (isFromCSV && isForensics && title.includes('read')) {
+            return 1;
+          }
+          
+          // Priority 2: Other readings (any subject)
+          if (title.includes('read') && !title.includes('lab') && !title.includes('quiz') && !title.includes('test')) {
+            return 2;
+          }
+          
+          // Priority 3: Regular assignments (not labs/quizzes/tests)
+          if (!title.includes('lab') && !title.includes('quiz') && !title.includes('test')) {
+            return 3;
+          }
+          
+          // Priority 4: Labs (require prerequisite readings)
+          if (title.includes('lab')) {
+            return 4;
+          }
+          
+          // Priority 5: Quizzes and Tests (require all prerequisite work)
+          if (title.includes('quiz') || title.includes('test')) {
+            return 5;
+          }
+          
+          // Default: treat as regular assignment
+          return 3;
+        };
+        
+        const aTypePriority = getAssignmentTypePriority(a);
+        const bTypePriority = getAssignmentTypePriority(b);
+        
+        if (aTypePriority !== bTypePriority) {
+          console.log(`📚 DEPENDENCY ORDER: "${a.title}" (priority ${aTypePriority}) vs "${b.title}" (priority ${bTypePriority})`);
+          return aTypePriority - bTypePriority;
+        }
+        
+        // Priority 5: FORENSICS MODULE SEQUENCE - Use module.reading numbers for proper educational ordering
         // Include both textbook assignments AND lab assignments with module metadata
         const isAForensicsModule = a.course_name === 'Apologia Forensics Textbook' || (a.module_number !== null && a.module_number !== undefined);
         const isBForensicsModule = b.course_name === 'Apologia Forensics Textbook' || (b.module_number !== null && b.module_number !== undefined);
