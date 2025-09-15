@@ -123,12 +123,12 @@ export default function AssignmentsPage() {
   const { data: assignments = [], isLoading } = useQuery<Assignment[]>({
     queryKey: ['/api/assignments', selectedStudent, dateFilter, filterStatus],
     queryFn: async () => {
-      // Optimized date range for better performance
+      // Expanded date range to ensure all relevant assignments are visible
       const today = new Date();
       const weekStart = new Date(today);
-      weekStart.setDate(today.getDate() - 7); // 1 week back
+      weekStart.setDate(today.getDate() - 30); // 30 days back to catch overdue assignments
       const weekEnd = new Date(today);
-      weekEnd.setDate(today.getDate() + 7); // Only 1 week forward (not 2 weeks)
+      weekEnd.setDate(today.getDate() + 21); // 3 weeks forward to catch upcoming assignments
       
       // Always include completed assignments for filtering - let frontend filter handle it
       // This ensures we see assignments that were just changed from completed→pending
