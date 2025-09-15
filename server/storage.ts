@@ -1073,9 +1073,6 @@ export class DatabaseStorage implements IStorage {
           return 0;
         }
         
-        // If only one has forensics module metadata, prioritize it for proper sequencing
-        if (isAForensicsModule && !isBForensicsModule) return -1;
-        if (!isAForensicsModule && isBForensicsModule) return 1;
         
         // ENHANCED logic for non-textbook assignments: Use intelligent sequence sorting AND creation order
         return compareAssignments(a, b);
