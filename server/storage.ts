@@ -1018,40 +1018,33 @@ export class DatabaseStorage implements IStorage {
         if (a.dueDate && !b.dueDate) return -1;
         if (!a.dueDate && b.dueDate) return 1;
         
-        // Priority 4: FORENSICS DEPENDENCY ORDER - Enforce reading → lab → quiz/test sequence
-        // This ensures prerequisite readings are always scheduled before dependent activities
+        // Priority 4: BALANCED SUBJECT PRIORITY - Ensure all subjects get fair representation
+        // While maintaining educational sequence, prevent any one subject from dominating
         const getAssignmentTypePriority = (assignment: any): number => {
           const title = (assignment.title || '').toLowerCase();
-          const isFromCSV = assignment.creationSource === 'csv_upload';
-          const isForensics = assignment.subject === 'Forensics' || assignment.course_name?.includes('Forensics') || title.includes('forensics');
           
-          // Priority 1: Forensics readings from CSV (prerequisite materials)
-          if (isFromCSV && isForensics && title.includes('read')) {
+          // Priority 1: All readings (any subject) - prerequisites for other work
+          if (title.includes('read') && !title.includes('lab') && !title.includes('quiz') && !title.includes('test')) {
             return 1;
           }
           
-          // Priority 2: Other readings (any subject)
-          if (title.includes('read') && !title.includes('lab') && !title.includes('quiz') && !title.includes('test')) {
+          // Priority 2: Regular assignments (homework, writing, worksheets - any subject)
+          if (!title.includes('lab') && !title.includes('quiz') && !title.includes('test')) {
             return 2;
           }
           
-          // Priority 3: Regular assignments (not labs/quizzes/tests)
-          if (!title.includes('lab') && !title.includes('quiz') && !title.includes('test')) {
+          // Priority 3: Labs (require prerequisite readings)
+          if (title.includes('lab')) {
             return 3;
           }
           
-          // Priority 4: Labs (require prerequisite readings)
-          if (title.includes('lab')) {
+          // Priority 4: Quizzes and Tests (require all prerequisite work)
+          if (title.includes('quiz') || title.includes('test')) {
             return 4;
           }
           
-          // Priority 5: Quizzes and Tests (require all prerequisite work)
-          if (title.includes('quiz') || title.includes('test')) {
-            return 5;
-          }
-          
           // Default: treat as regular assignment
-          return 3;
+          return 2;
         };
         
         const aTypePriority = getAssignmentTypePriority(a);
